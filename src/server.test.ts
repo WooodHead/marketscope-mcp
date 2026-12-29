@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { handleMcpRpc, TOOL_DEFINITIONS, type Env } from "./index";
+import { recordFunnelEvent } from "./auth";
+import worker, { handleMcpRpc, TOOL_DEFINITIONS, type Env } from "./index";
 
 function makeMockD1() {
   const usage = new Map<string, number>();
   const keys = new Map<string, Record<string, unknown>>();
+  const funnel = new Map<string, number>();
   return {
     _usage: usage,
     _keys: keys,
+    _funnel: funnel,
     prepare(sql: string) {
       let bound: unknown[] = [];
       return {
@@ -39,6 +42,10 @@ function makeMockD1() {
             const k = `${bound[0]}|${bound[1]}`;
             usage.set(k, (usage.get(k) ?? 0) + 1);
           }
+          if (sql.includes("INSERT INTO funnel_daily")) {
+            const k = `${bound[0]}|${bound[1]}`;
+            funnel.set(k, (funnel.get(k) ?? 0) + 1);
+          }
           if (sql.includes("UPDATE api_keys SET total_calls")) {
             for (const row of keys.values()) {
               if (row.id === bound[1]) {
@@ -57,7 +64,11 @@ function makeMockD1() {
       for (const s of stmts) await s.run();
       return [];
     },
-  } as unknown as D1Database & { _usage: Map<string, number>; _keys: Map<string, Record<string, unknown>> };
+  } as unknown as D1Database & {
+    _usage: Map<string, number>;
+    _keys: Map<string, Record<string, unknown>>;
+    _funnel: Map<string, number>;
+  };
 }
 
 function makeReq(ip = "203.0.113.10", authHeader?: string) {
@@ -123,10 +134,37 @@ describe("MarketScope MCP protocol & tools", () => {
     expect(parsed.tier).toBe("free");
     expect(parsed.results).toHaveLength(1);
     expect(parsed.results[0].title).toBe("Notion OS");
-    expect(parsed.results[0].estRevenueUsd).toBeUndefined();
+    expect(parsed.results[0].estRevenueUsd).toBe("[Pro]");
+    expect(parsed.results[0].commercialScore).toBe("[Pro]");
     expect(parsed.upgradeNote).toContain("https://marketscope.windseed.app/#pricing");
     expect(capturedUrls[0]).toContain("limit=5");
     expect(capturedUrls[0]).toContain("excludePlatform=afdian");
+  });
+
+  it("tracks funnel events, skips bot landing views, and logs guest-checkout clicks before proxying", async () => {
+    const db = makeMockD1();
+    const env: Env = {
+      DB: db,
+      WINDSEED_AUTH: {
+        fetch: async () => new Response(JSON.stringify({ ok: true, checkoutUrl: "https://checkout.dodopayments.com/test" })),
+      } as unknown as Fetcher,
+    };
+
+    await recordFunnelEvent(env, "landing_view", new Request("https://marketscope.windseed.app/", { headers: { "user-agent": "curl/8.0" } }));
+    await recordFunnelEvent(env, "landing_view", new Request("https://marketscope.windseed.app/", { headers: { "user-agent": "Mozilla/5.0" } }));
+    const entries = [...db._funnel.entries()];
+    expect(entries.some(([k, v]) => k.endsWith("|landing_view") && v === 1)).toBe(true);
+
+    const checkoutRes = await worker.fetch(
+      new Request("https://marketscope.windseed.app/api/account/guest-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: "marketscope-mcp", planSlug: "pro" }),
+      }),
+      env,
+    );
+    expect(checkoutRes.status).toBe(200);
+    expect([...db._funnel.entries()].some(([k, v]) => k.endsWith("|checkout_click_pro") && v === 1)).toBe(true);
   });
 
   it("forces searchMode=contains for Google Play queries", async () => {

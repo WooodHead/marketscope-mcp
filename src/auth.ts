@@ -256,6 +256,45 @@ export async function fetchSignedInAccount(env: AuthEnv, req: Request): Promise<
   }
 }
 
+export type FunnelEventName =
+  | "landing_view"
+  | "playground_run"
+  | "mcp_call_free"
+  | "mcp_call_pro"
+  | "mcp_quota_blocked"
+  | "checkout_click_pack"
+  | "checkout_click_pro";
+
+const BOT_UA_RE = /bot|crawler|spider|headless|curl|wget|python|go-http-client|uptime|monitor/i;
+
+export function isBotUserAgent(ua: string | null): boolean {
+  return Boolean(ua && BOT_UA_RE.test(ua));
+}
+
+/** 非阻塞记录每日转化漏斗统计（主键 day_utc + event_name，绝不影响业务响应） */
+export async function recordFunnelEvent(
+  env: AuthEnv,
+  eventName: FunnelEventName,
+  request?: Request,
+): Promise<void> {
+  if (!env.DB) return;
+  if (eventName === "landing_view" && request && isBotUserAgent(request.headers.get("user-agent"))) {
+    return;
+  }
+  try {
+    await env.DB.prepare(
+      `INSERT INTO funnel_daily (day_utc, event_name, event_count, updated_at)
+       VALUES (?, ?, 1, ?)
+       ON CONFLICT(day_utc, event_name)
+       DO UPDATE SET event_count = event_count + 1, updated_at = excluded.updated_at`,
+    )
+      .bind(todayUtc(), eventName, new Date().toISOString())
+      .run();
+  } catch {
+    // 忽略统计写入异常，保障主服务可用
+  }
+}
+
 export async function listAccountKeys(env: AuthEnv, accountId: string): Promise<Omit<ApiKeyRow, "account_id" | "email">[]> {
   if (!env.DB) return [];
   const res = await env.DB.prepare(

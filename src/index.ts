@@ -9,6 +9,7 @@ import {
   PACK_QUOTA_CALLS,
   PRODUCT_ID,
   proxyToWindseedAuth,
+  recordFunnelEvent,
   type AuthEnv,
 } from "./auth";
 import {
@@ -38,7 +39,7 @@ type JsonRpcRequest = {
 const SUPPORTED_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "marketscope-mcp",
-  version: "1.0.0",
+  version: "1.0.1",
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -199,7 +200,7 @@ function logAeEvent(env: Env, featureId: string, entryPoint: string, status: "su
         crypto.randomUUID(),
         "MarketScope MCP",
         "mcp_server",
-        "1.0.0",
+        "1.0.1",
         featureId,
         featureId,
         status,
@@ -328,6 +329,7 @@ export async function handleMcpRpc(
     const quota = await authorizeAndConsumeCall(request, env);
     if (!quota.allowed) {
       logAeEvent(env, "mcp_quota_blocked", toolName, "failed");
+      await recordFunnelEvent(env, "mcp_quota_blocked");
       return jsonResponse({
         jsonrpc: "2.0",
         id,
@@ -356,6 +358,7 @@ export async function handleMcpRpc(
     const out = await dispatchToolCall(toolName, args, env, quota.tier, fetchImpl);
     if (!out) return rpcError(id, -32602, `Unknown tool: ${toolName}`);
     logAeEvent(env, "mcp_tool_call", toolName, out.isError ? "failed" : "succeeded");
+    await recordFunnelEvent(env, quota.tier === "free" ? "mcp_call_free" : "mcp_call_pro");
     return jsonResponse({
       jsonrpc: "2.0",
       id,
@@ -403,6 +406,16 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/account/")) {
+      // 在转发到主站结账前记录真实点击计划，绝不阻塞或修改结账请求体
+      if (url.pathname === "/api/account/guest-checkout" && request.method === "POST") {
+        try {
+          const payload = (await request.clone().json()) as { planSlug?: string };
+          if (payload.planSlug === "pack") await recordFunnelEvent(env, "checkout_click_pack");
+          else if (payload.planSlug === "pro") await recordFunnelEvent(env, "checkout_click_pro");
+        } catch {
+          // 忽略异常请求体解析
+        }
+      }
       return proxyToWindseedAuth(env, request, url.pathname);
     }
 
@@ -478,6 +491,7 @@ export default {
       }
       const out = await dispatchToolCall(tool, body.arguments ?? {}, env, quota.tier);
       logAeEvent(env, "playground_call", tool, out?.isError ? "failed" : "succeeded");
+      await recordFunnelEvent(env, "playground_run");
       return jsonResponse(out ?? { error: "Tool not found", isError: true });
     }
 
@@ -508,6 +522,7 @@ export default {
     }
 
     if (url.pathname === "/" || url.pathname === "/index.html") {
+      await recordFunnelEvent(env, "landing_view", request);
       return new Response(renderLandingHtml(), {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },

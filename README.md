@@ -10,6 +10,9 @@ Remote Streamable HTTP MCP server giving AI agents live access to 5 proprietary 
 
 Live playground & pricing: **https://marketscope.windseed.app**
 
+[![Add to Claude](https://img.shields.io/badge/Add_to-Claude-D97757?logo=claude&logoColor=white)](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MarketScope&connectorUrl=https%3A%2F%2Fmarketscope.windseed.app%2Fmcp)
+[![MarketScope MCP connector](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel)
+
 ## Quick Connect
 
 Endpoint: `https://marketscope.windseed.app/mcp` (no API key needed for Free tier: 10 calls/day, max 5 rows/call).

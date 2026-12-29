@@ -655,6 +655,7 @@ ${body}
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="https://github.com/WooodHead/marketscope-mcp" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel" target="_blank" rel="noopener">Glama Connector</a>
       <a href="https://apify.com/windseed" target="_blank" rel="noopener">Apify Bulk Actors</a>
     </div>
   </div>
@@ -677,6 +678,7 @@ export function renderLandingHtml(): string {
     </div>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#pricing">Get Pro Key — $19</a>
+      <a class="btn btn-secondary" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=MarketScope&amp;connectorUrl=https%3A%2F%2Fmarketscope.windseed.app%2Fmcp" target="_blank" rel="noopener">Add to Claude</a>
       <a class="btn btn-secondary" href="#playground">Try Live Playground</a>
     </div>
     <div class="stat-strip">
@@ -700,6 +702,12 @@ export function renderLandingHtml(): string {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <span style="font-size:12.5px;color:var(--ink-subtle);">No key needed for Free tier (10 calls/day).</span>
         <button type="button" class="btn btn-secondary btn-sm" id="copy-snippet">Copy config</button>
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <span style="font-size:12px;color:var(--ink-subtle);">Indexed on Official MCP Registry &amp; Glama</span>
+        <a href="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;">
+          <img src="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel/badges/score.svg" alt="MarketScope MCP connector score on Glama" height="22" style="display:block;" />
+        </a>
       </div>
     </div>
   </div>

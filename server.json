@@ -7,12 +7,20 @@
     "url": "https://github.com/WooodHead/marketscope-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://marketscope.windseed.app",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://marketscope.windseed.app/mcp"
+      "url": "https://marketscope.windseed.app/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional. Bearer ms_live_<api_key> unlocks 50 rows/call, revenue estimates, pricing evidence, tech stack, and 1-star review mining. Without it, all 6 tools work free (10 calls/day). Keys ($19 pack or $19/mo): https://marketscope.windseed.app/#pricing",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
   ]
 }

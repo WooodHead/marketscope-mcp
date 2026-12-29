@@ -194,6 +194,11 @@ export async function searchDigitalProducts(
           base.needGroup = r.needGroup ?? null;
           base.needTags = Array.isArray(r.needTags) ? r.needTags : [];
           base.description = typeof r.description === "string" ? r.description.slice(0, 500) : null;
+        } else {
+          // 免费版仅提示真实存在的付费字段，绝不返回具体付费数值
+          if (r.estRevenueUsd !== null && r.estRevenueUsd !== undefined) base.estRevenueUsd = "[Pro]";
+          if (r.commercialScore !== null && r.commercialScore !== undefined) base.commercialScore = "[Pro]";
+          if (Array.isArray(r.needTags) && r.needTags.length > 0) base.needTagsCount = r.needTags.length;
         }
         return base;
       });
@@ -267,6 +272,8 @@ export async function getTrendingDigitalProducts(
                 .filter((s) => !isBlockedPlatform(s.platform) && !isBlockedId(s.id))
                 .slice(0, 5)
             : [];
+        } else if (n.opportunityScore !== null && n.opportunityScore !== undefined) {
+          base.opportunityScore = "[Pro]";
         }
         return base;
       });
@@ -311,6 +318,8 @@ export async function getTrendingDigitalProducts(
           base.dailyRevenueVelocityUsd = m.dailyRevenueVelocityUsd ?? null;
           base.commercialScore = m.commercialScore ?? null;
           base.spanHours = m.spanHours ?? null;
+        } else if (m.deltaRevenueUsd !== null && m.deltaRevenueUsd !== undefined) {
+          base.deltaRevenueUsd = "[Pro]";
         }
         return base;
       });
@@ -397,6 +406,10 @@ export async function searchSaasPricing(
               checkedAt: pp.checkedAt ?? null,
             }))
           : [];
+      } else {
+        if (Array.isArray(raw.paymentProviders) && raw.paymentProviders.length > 0) base.paymentProviders = "[Pro]";
+        if (traffic.monthlyVisits !== null && traffic.monthlyVisits !== undefined) base.monthlyVisits = "[Pro]";
+        if (Array.isArray(raw.pricingPages) && raw.pricingPages.length > 0) base.pricingPagesDetected = raw.pricingPages.length;
       }
       return base;
     });
@@ -468,6 +481,8 @@ export async function getSaasCompetitors(
               : [],
           }))
         : [];
+    } else {
+      target.pricingEvidenceLocked = true;
     }
     const rawSimilar = Array.isArray(resp.similar) ? (resp.similar as Record<string, unknown>[]) : [];
     const similarLimit = isPro ? 20 : 3;
@@ -489,7 +504,13 @@ export async function getSaasCompetitors(
       }
       return item;
     });
-    return formatPayload({ found: true, product: target, similar }, isPro, 1 + similar.length);
+    return formatPayload(
+      isPro
+        ? { found: true, product: target, similar }
+        : { found: true, product: target, totalSimilarAvailable: rawSimilar.length, similar },
+      isPro,
+      1 + similar.length,
+    );
   } catch (err) {
     return errorPayload(err instanceof Error ? err.message : "Failed to look up SaaS competitors.");
   }
@@ -580,6 +601,9 @@ export async function searchAppStoreAndPlay(
           base.developerName = r.developerName ?? null;
           base.category = r.category ?? null;
           base.shortDescription = r.shortDescription ?? null;
+        } else {
+          if (r.iapRange) base.iapRange = "[Pro]";
+          if (r.usersCount !== null && r.usersCount !== undefined) base.installsMin = "[Pro]";
         }
         return base;
       });
@@ -704,6 +728,8 @@ export async function searchChromeExtensions(
         base.growth7dUsersDelta = r.growth7dUsersDelta ?? null;
         base.opportunitySignal = r.opportunitySignal ?? null;
         base.extensionUpdatedAt = r.extensionUpdatedAt ?? null;
+      } else if (r.growth7dPercent !== null && r.growth7dPercent !== undefined) {
+        base.growth7dPercent = "[Pro]";
       }
       return base;
     });
