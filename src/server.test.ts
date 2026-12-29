@@ -1,0 +1,223 @@
+import { describe, expect, it } from "vitest";
+import { handleMcpRpc, TOOL_DEFINITIONS, type Env } from "./index";
+
+function makeMockD1() {
+  const usage = new Map<string, number>();
+  const keys = new Map<string, Record<string, unknown>>();
+  return {
+    _usage: usage,
+    _keys: keys,
+    prepare(sql: string) {
+      let bound: unknown[] = [];
+      return {
+        bind(...args: unknown[]) {
+          bound = args;
+          return this;
+        },
+        async first<T>() {
+          if (sql.includes("FROM api_keys WHERE key_hash")) {
+            return (keys.get(String(bound[0])) as T) ?? null;
+          }
+          if (sql.includes("SUM(call_count)")) {
+            const prefix = String(bound[0]);
+            const minDay = String(bound[1]);
+            let sum = 0;
+            for (const [k, v] of usage.entries()) {
+              const [sub, d] = k.split("|");
+              if (sub === prefix && d >= minDay) sum += v;
+            }
+            return { used: sum } as T;
+          }
+          if (sql.includes("SELECT call_count FROM usage_daily")) {
+            const val = usage.get(`${bound[0]}|${bound[1]}`) ?? 0;
+            return { call_count: val } as T;
+          }
+          return null;
+        },
+        async run() {
+          if (sql.includes("INSERT INTO usage_daily")) {
+            const k = `${bound[0]}|${bound[1]}`;
+            usage.set(k, (usage.get(k) ?? 0) + 1);
+          }
+          if (sql.includes("UPDATE api_keys SET total_calls")) {
+            for (const row of keys.values()) {
+              if (row.id === bound[1]) {
+                row.total_calls = Number(row.total_calls || 0) + 1;
+              }
+            }
+          }
+          return { success: true };
+        },
+        async all<T>() {
+          return { results: [] as T[] };
+        },
+      };
+    },
+    async batch(stmts: Array<{ run: () => Promise<unknown> }>) {
+      for (const s of stmts) await s.run();
+      return [];
+    },
+  } as unknown as D1Database & { _usage: Map<string, number>; _keys: Map<string, Record<string, unknown>> };
+}
+
+function makeReq(ip = "203.0.113.10", authHeader?: string) {
+  const headers: Record<string, string> = { "cf-connecting-ip": ip };
+  if (authHeader) headers.Authorization = authHeader;
+  return new Request("https://marketscope.windseed.app/mcp", { method: "POST", headers });
+}
+
+describe("MarketScope MCP protocol & tools", () => {
+  it("handles initialize, notifications/initialized, ping, and tools/list", async () => {
+    const init = await handleMcpRpc(
+      { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } },
+      makeReq(),
+      {},
+    );
+    expect(init.status).toBe(200);
+    const initJson = (await init.json()) as { result: { serverInfo: { name: string } } };
+    expect(initJson.result.serverInfo.name).toBe("marketscope-mcp");
+
+    const notif = await handleMcpRpc({ jsonrpc: "2.0", method: "notifications/initialized" }, makeReq(), {});
+    expect(notif.status).toBe(202);
+
+    const ping = await handleMcpRpc({ jsonrpc: "2.0", id: 2, method: "ping" }, makeReq(), {});
+    expect(ping.status).toBe(200);
+
+    const list = await handleMcpRpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, makeReq(), {});
+    const listJson = (await list.json()) as { result: { tools: typeof TOOL_DEFINITIONS } };
+    expect(listJson.result.tools).toHaveLength(6);
+  });
+
+  it("redacts Pro fields on Free tier and filters blocked CN platforms", async () => {
+    const capturedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      capturedUrls.push(url);
+      if (url.includes("digital.windtask.com/api/products")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              { id: "gumroad:1", platform: "gumroad", region: "global", title: "Notion OS", priceUsd: 29, estRevenueUsd: 99999, commercialScore: 95 },
+              { id: "afdian:2", platform: "afdian", region: "cn", title: "Blocked", priceUsd: 5 },
+            ],
+          }),
+        );
+      }
+      return new Response(JSON.stringify({ data: [] }));
+    };
+
+    const env: Env = { DIGITAL_READ_API_TOKEN: "tok-test", DB: makeMockD1() };
+    const res = await handleMcpRpc(
+      {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name: "search_digital_products", arguments: { query: "notion", limit: 50 } },
+      },
+      makeReq("198.51.100.1"),
+      env,
+      mockFetch,
+    );
+    const body = (await res.json()) as { result: { content: Array<{ text: string }> } };
+    const parsed = JSON.parse(body.result.content[0].text);
+    expect(parsed.tier).toBe("free");
+    expect(parsed.results).toHaveLength(1);
+    expect(parsed.results[0].title).toBe("Notion OS");
+    expect(parsed.results[0].estRevenueUsd).toBeUndefined();
+    expect(parsed.upgradeNote).toContain("https://marketscope.windseed.app/#pricing");
+    expect(capturedUrls[0]).toContain("limit=5");
+    expect(capturedUrls[0]).toContain("excludePlatform=afdian");
+  });
+
+  it("forces searchMode=contains for Google Play queries", async () => {
+    const capturedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      capturedUrls.push(String(input));
+      return new Response(
+        JSON.stringify({
+          data: [{ appId: "com.example.invoice", name: "Invoice Pro", ratingValue: 4.7, ratingCount: 1200, isPaid: false, hasInAppPurchases: true }],
+        }),
+      );
+    };
+    const res = await handleMcpRpc(
+      {
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: { name: "search_app_store_and_play", arguments: { store: "google_play", query: "invoice", limit: 3 } },
+      },
+      makeReq("198.51.100.2"),
+      { DB: makeMockD1() },
+      mockFetch,
+    );
+    expect(capturedUrls[0]).toContain("searchMode=contains");
+    const body = (await res.json()) as { result: { content: Array<{ text: string }> } };
+    const parsed = JSON.parse(body.result.content[0].text);
+    expect(parsed.results[0].packageId).toBe("com.example.invoice");
+  });
+
+  it("covers trending, saas pricing, competitors, and chrome extensions", async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/api/trending")) {
+        return new Response(JSON.stringify({ movers: [{ id: "gumroad:9", platform: "gumroad", title: "Hot Pack", deltaSales: 12, deltaRevenueUsd: 500 }] }));
+      }
+      if (url.includes("pricing.windseed.app/api/products?")) {
+        return new Response(JSON.stringify({ data: [{ domain: "ahrefs.com", name: "Ahrefs", price: { start: { v: "$129/mo" }, free: { v: false } }, traffic: { bestRank: 800 } }] }));
+      }
+      if (url.includes("pricing.windseed.app/api/products/ahrefs.com")) {
+        return new Response(JSON.stringify({ product: { domain: "ahrefs.com", name: "Ahrefs", price: { start: { v: "$129/mo" } }, traffic: { bestRank: 800 } }, similar: [{ domain: "semrush.com", name: "Semrush", price: { start: { v: "$139/mo" } }, traffic: { bestRank: 600 } }] }));
+      }
+      if (url.includes("crx.windseed.app/api/v1/extensions")) {
+        return new Response(JSON.stringify({ data: [{ extensionId: "a".repeat(32), name: "Shotter", usersCount: 50000, ratingValue: 4.8, ratingCount: 400, isPaid: false }] }));
+      }
+      return new Response(JSON.stringify({}));
+    };
+
+    const env: Env = { DIGITAL_READ_API_TOKEN: "d", PRICING_READ_API_TOKEN: "p", DB: makeMockD1() };
+
+    const t1 = await handleMcpRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_trending_digital_products", arguments: { mode: "movers" } } }, makeReq("198.51.100.3"), env, mockFetch);
+    expect(JSON.parse(((await t1.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text).results[0].title).toBe("Hot Pack");
+
+    const t2 = await handleMcpRpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "search_saas_pricing", arguments: { query: "seo" } } }, makeReq("198.51.100.4"), env, mockFetch);
+    expect(JSON.parse(((await t2.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text).results[0].domain).toBe("ahrefs.com");
+
+    const t3 = await handleMcpRpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_saas_competitors", arguments: { domain: "https://www.ahrefs.com/pricing" } } }, makeReq("198.51.100.5"), env, mockFetch);
+    expect(JSON.parse(((await t3.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text).results.similar[0].domain).toBe("semrush.com");
+
+    const t4 = await handleMcpRpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "search_chrome_extensions", arguments: { query: "screenshot" } } }, makeReq("198.51.100.6"), env, mockFetch);
+    expect(JSON.parse(((await t4.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text).results[0].name).toBe("Shotter");
+  });
+
+  it("enforces 10/day Free limit and returns upgrade message on call #11", async () => {
+    const db = makeMockD1();
+    const mockFetch: typeof fetch = async () => new Response(JSON.stringify({ data: [] }));
+    const env: Env = { DB: db, DIGITAL_READ_API_TOKEN: "d" };
+    for (let i = 0; i < 10; i++) {
+      const r = await handleMcpRpc(
+        { jsonrpc: "2.0", id: i, method: "tools/call", params: { name: "search_digital_products", arguments: { query: "ai" } } },
+        makeReq("192.0.2.55"),
+        env,
+        mockFetch,
+      );
+      const j = (await r.json()) as { result: { content: Array<{ text: string }> } };
+      expect(JSON.parse(j.result.content[0].text).limitReached).toBeUndefined();
+    }
+    const r11 = await handleMcpRpc(
+      { jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "search_digital_products", arguments: { query: "ai" } } },
+      makeReq("192.0.2.55"),
+      env,
+      mockFetch,
+    );
+    const j11 = (await r11.json()) as { result: { content: Array<{ text: string }> } };
+    expect(JSON.parse(j11.result.content[0].text).limitReached).toBe(true);
+  });
+
+  it("rejects unknown tools and invalid JSON-RPC version", async () => {
+    const bad = await handleMcpRpc({ jsonrpc: "1.0", id: 1, method: "ping" }, makeReq(), {});
+    expect(((await bad.json()) as { error: { code: number } }).error.code).toBe(-32600);
+
+    const unk = await handleMcpRpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "nope" } }, makeReq(), {});
+    expect(((await unk.json()) as { error: { code: number } }).error.code).toBe(-32602);
+  });
+});

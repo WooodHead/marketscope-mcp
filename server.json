@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.WooodHead/market-intel",
+  "title": "MarketScope — App Store, SaaS Pricing & Digital Product Intel",
+  "description": "Remote MCP server querying 259k digital products (Gumroad, AppSumo, Shopify), 31k SaaS pricing pages, 5.3M iOS apps, 2.57M Android apps, and 310k Chrome extensions.",
+  "repository": {
+    "url": "https://github.com/WooodHead/marketscope-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://marketscope.windseed.app",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://marketscope.windseed.app/mcp"
+    }
+  ]
+}
