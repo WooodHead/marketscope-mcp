@@ -13,6 +13,15 @@ Live playground & pricing: **https://marketscope.windseed.app** · Rated **A** o
 [![Add to Claude](https://img.shields.io/badge/Add_to-Claude-D97757?logo=claude&logoColor=white)](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MarketScope&connectorUrl=https%3A%2F%2Fmarketscope.windseed.app%2Fmcp)
 [![MarketScope MCP connector](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel)
 
+## Glama MCP Server Listing
+
+[![WooodHead/marketscope-mcp MCP server](https://glama.ai/mcp/servers/WooodHead/marketscope-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WooodHead/marketscope-mcp)
+
+View this server on [Glama](https://glama.ai/mcp/servers/WooodHead/marketscope-mcp) (or via its [Glama remote connector listing](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel), rated **A**) to:
+
+- browse the 6 live market intelligence tools and inspect quality checks
+- test the server online with [MCP Inspector](https://glama.ai/mcp/inspector)
+
 ## Quick Connect
 
 Endpoint: `https://marketscope.windseed.app/mcp` (no API key needed for Free tier: 10 calls/day, max 5 rows/call).
