@@ -205,9 +205,9 @@ h3 {
   margin-bottom: 24px;
 }
 .stat-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px 28px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
 }
@@ -231,24 +231,26 @@ h3 {
 }
 .tab-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 2px;
   padding: 8px 10px 0;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+  overflow-x: auto;
 }
 .tab-btn {
   appearance: none;
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
-  padding: 8px 12px;
+  padding: 8px 10px;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-subtle);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .tab-btn:hover { color: var(--ink); }
 .tab-btn[aria-selected="true"] {
@@ -267,7 +269,8 @@ h3 {
   line-height: 1.55;
   color: var(--ink);
   overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .section {
@@ -494,10 +497,13 @@ td code {
   border: 1px solid var(--border);
   border-radius: 8px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
+}
+.bulk-strip > div {
+  flex: 1;
+  min-width: 0;
 }
 .bulk-strip p {
   margin: 4px 0 0;
@@ -574,10 +580,37 @@ td code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 720px) {
+  .bulk-strip {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap td {
+    display: block;
+    width: 100%;
+  }
+  .table-wrap thead { display: none; }
+  .table-wrap tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-wrap tr:last-child { border-bottom: 0; }
+  .table-wrap td {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+  .table-wrap td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink-subtle);
+  }
+}
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
   .nav { gap: 12px; }
   .nav .hide-sm { display: none; }
+  .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .playground { padding: 16px; }
   .account-card, .prose-card { padding: 20px; margin: 24px 0; }
 }
@@ -730,39 +763,39 @@ export function renderLandingHtml(): string {
       <tbody>
         <tr>
           <td><code>search_digital_products</code></td>
-          <td>259k products across Gumroad, AppSumo, Shopify, Framer &amp; 29 more stores</td>
-          <td>5 rows, price, sales, ratings</td>
-          <td>50 rows, est. revenue, commercial score, need tags</td>
+          <td data-label="Dataset">259k products across Gumroad, AppSumo, Shopify, Framer &amp; 29 more stores</td>
+          <td data-label="Free">5 rows, price, sales, ratings</td>
+          <td data-label="Pro">50 rows, est. revenue, commercial score, need tags</td>
         </tr>
         <tr>
           <td><code>get_trending_digital_products</code></td>
-          <td>Daily snapshot movers &amp; cross-platform niche opportunity scores</td>
-          <td>5 movers or niches, momentum</td>
-          <td>50 rows, revenue velocity, opportunity scores &amp; samples</td>
+          <td data-label="Dataset">Daily snapshot movers &amp; cross-platform niche opportunity scores</td>
+          <td data-label="Free">5 movers or niches, momentum</td>
+          <td data-label="Pro">50 rows, revenue velocity, opportunity scores &amp; samples</td>
         </tr>
         <tr>
           <td><code>search_saas_pricing</code></td>
-          <td>31.6k commercial SaaS sites with verified pricing pages</td>
-          <td>5 rows, starting price &amp; rank</td>
-          <td>50 rows, payment stack, ad pixels, traffic &amp; backlinks</td>
+          <td data-label="Dataset">31.6k commercial SaaS sites with verified pricing pages</td>
+          <td data-label="Free">5 rows, starting price &amp; rank</td>
+          <td data-label="Pro">50 rows, payment stack, ad pixels, traffic &amp; backlinks</td>
         </tr>
         <tr>
           <td><code>get_saas_competitors</code></td>
-          <td>Domain pricing breakdown + closest commercial competitors</td>
-          <td>Target summary + 3 peers</td>
-          <td>Pricing evidence snippets, traffic history &amp; 20 peers</td>
+          <td data-label="Dataset">Domain pricing breakdown + closest commercial competitors</td>
+          <td data-label="Free">Target summary + 3 peers</td>
+          <td data-label="Pro">Pricing evidence snippets, traffic history &amp; 20 peers</td>
         </tr>
         <tr>
           <td><code>search_app_store_and_play</code></td>
-          <td>5.3M Apple App Store + 2.57M Google Play listings &amp; reviews</td>
-          <td>5 apps, rating &amp; IAP flag</td>
-          <td>50 apps, IAP ranges &amp; 1-star review pain-point mining</td>
+          <td data-label="Dataset">5.3M Apple App Store + 2.57M Google Play listings &amp; reviews</td>
+          <td data-label="Free">5 apps, rating &amp; IAP flag</td>
+          <td data-label="Pro">50 apps, IAP ranges &amp; 1-star review pain-point mining</td>
         </tr>
         <tr>
           <td><code>search_chrome_extensions</code></td>
-          <td>310k Chrome Web Store extensions + 530k user reviews</td>
-          <td>5 items, users &amp; ratings</td>
-          <td>50 items, 7d growth signals &amp; negative review mining</td>
+          <td data-label="Dataset">310k Chrome Web Store extensions + 530k user reviews</td>
+          <td data-label="Free">5 items, users &amp; ratings</td>
+          <td data-label="Pro">50 items, 7d growth signals &amp; negative review mining</td>
         </tr>
       </tbody>
     </table>

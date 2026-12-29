@@ -75,11 +75,12 @@ function isBlockedId(id: unknown): boolean {
 
 async function fetchJson(
   url: string,
-  opts: { headers?: Record<string, string>; allowNotFound?: boolean; fetchImpl?: typeof fetch } = {},
+  opts: { headers?: Record<string, string>; allowNotFound?: boolean; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<Record<string, unknown> | null> {
   const fetchImpl = opts.fetchImpl ?? fetch;
+  const timeoutMs = opts.timeoutMs ?? 25000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url, {
       headers: {
@@ -96,7 +97,7 @@ async function fetchJson(
     return (await res.json()) as Record<string, unknown>;
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("Upstream API request timed out after 10s");
+      throw new Error(`Upstream API request timed out after ${Math.round(timeoutMs / 1000)}s`);
     }
     throw err;
   } finally {
