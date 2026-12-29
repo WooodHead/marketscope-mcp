@@ -654,6 +654,7 @@ ${body}
       <a href="/account">API Key</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
+      <a href="/llms.txt" target="_blank" rel="noopener">llms.txt</a>
       <a href="/openapi.json" target="_blank" rel="noopener">OpenAPI</a>
       <a href="https://github.com/WooodHead/marketscope-mcp" target="_blank" rel="noopener">GitHub</a>
       <a href="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel" target="_blank" rel="noopener">Glama Connector</a>
@@ -697,7 +698,7 @@ export function renderLandingHtml(): string {
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cursor">Cursor</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="desktop">Claude Desktop</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="vscode">VS Code</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rest">REST / curl</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rest">REST API</button>
     </div>
     <div class="snippet-body">
       <pre class="snippet-pre" id="config-snippet"></pre>

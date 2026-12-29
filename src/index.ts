@@ -40,7 +40,7 @@ type JsonRpcRequest = {
 const SUPPORTED_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "marketscope-mcp",
-  version: "1.1.0",
+  version: "1.1.1",
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -334,6 +334,37 @@ function buildOpenApiSpec() {
       },
     },
   };
+}
+
+const INDEXNOW_KEY = "b7c4e91f2a6d48f09c3b8e1d5f72a401";
+
+function renderLlmsTxt(): string {
+  return `# MarketScope MCP & Intelligence API
+
+> Live commercial market intelligence over Streamable HTTP MCP, REST API, OpenAPI 3.1, and Pro 50-row CSV export. Powered by 5 proprietary databases: 259,000+ digital products (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, n8n, etc.), 31,600+ commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310,000+ Chrome Web Store extensions.
+
+- Homepage & live playground: https://marketscope.windseed.app
+- Remote Streamable HTTP MCP endpoint: https://marketscope.windseed.app/mcp
+- REST API endpoint: https://marketscope.windseed.app/api/v1/query
+- OpenAPI 3.1 specification: https://marketscope.windseed.app/openapi.json
+- CSV export (Pro/Pack, 50 rows): https://marketscope.windseed.app/api/export.csv
+- Pricing ($0 Free / $19 500-call Pack / $19/mo 2,000 calls): https://marketscope.windseed.app/#pricing
+- Account & API key management: https://marketscope.windseed.app/account
+- Glama connector (Grade A, 6 tools): https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel
+- Official MCP Registry: io.github.WooodHead/market-intel
+- Source & n8n templates: https://github.com/WooodHead/marketscope-mcp
+
+## 6 Live Tools
+- search_digital_products: Search 259k+ digital products across 33+ international stores (Pro unlocks est. revenue, commercial score, need tags)
+- get_trending_digital_products: Daily trending movers and cross-store niche opportunity scores
+- search_saas_pricing: Search 31.6k+ commercial SaaS sites with verified pricing pages (Pro unlocks payment stack, ad pixels, traffic & backlinks)
+- get_saas_competitors: Look up a SaaS domain's pricing breakdown and closest competitors (Pro unlocks pricing evidence & 20 peers)
+- search_app_store_and_play: Search 5.3M Apple App Store and 2.57M Google Play apps (Pro unlocks IAP ranges & 1-star review pain-point extraction)
+- search_chrome_extensions: Search 310k+ Chrome Web Store extensions (Pro unlocks 7-day growth signals & negative review mining)
+
+## Bulk Data Exports (10,000+ rows)
+- Apify Store Actors: https://apify.com/windseed
+`;
 }
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -631,6 +662,18 @@ export default {
     if (url.pathname === "/robots.txt") {
       return new Response("User-agent: *\nAllow: /\nSitemap: https://marketscope.windseed.app/sitemap.xml\n", {
         headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+
+    if (url.pathname === "/llms.txt") {
+      return new Response(renderLlmsTxt(), {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+      });
+    }
+
+    if (url.pathname === `/${INDEXNOW_KEY}.txt`) {
+      return new Response(INDEXNOW_KEY, {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
       });
     }
 
