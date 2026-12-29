@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isBotUserAgent, recordFunnelEvent } from "./auth";
-import worker, { handleMcpRpc, TOOL_DEFINITIONS, type Env } from "./index";
+import { isBotUserAgent, recordFunnelEvent, sha256Hex } from "./auth";
+import worker, { handleMcpRpc, toCsv, TOOL_DEFINITIONS, type Env } from "./index";
 
 function makeMockD1() {
   const usage = new Map<string, number>();
@@ -263,5 +263,100 @@ describe("MarketScope MCP protocol & tools", () => {
 
     const unk = await handleMcpRpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "nope" } }, makeReq(), {});
     expect(((await unk.json()) as { error: { code: number } }).error.code).toBe(-32602);
+  });
+
+  it("serves valid OpenAPI 3.1, REST /api/v1/query, and Pro-gated RFC-4180 CSV export", async () => {
+    const oaRes = await worker.fetch(new Request("https://marketscope.windseed.app/openapi.json"), {});
+    expect(oaRes.status).toBe(200);
+    const oa = (await oaRes.json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(oa.openapi).toBe("3.1.0");
+    expect(oa.paths["/api/v1/query"]).toBeTruthy();
+    expect(oa.paths["/api/export.csv"]).toBeTruthy();
+
+    expect(toCsv([{ title: 'A, "B"', note: "line1\nline2", price: 19 }])).toBe(
+      'title,note,price\r\n"A, ""B""","line1\nline2",19\r\n',
+    );
+
+    const db = makeMockD1();
+    const plainKey = `ms_live_${"a".repeat(32)}`;
+    const keyHash = await sha256Hex(plainKey);
+    db._keys.set(keyHash, {
+      id: "k1",
+      account_id: "u1",
+      email: "buyer@example.com",
+      plan_slug: "pro",
+      key_prefix: "ms_live_aaaa...aaaa",
+      status: "active",
+      total_calls: 0,
+      pack_quota: 0,
+      created_at: "2026-12-29T00:00:00Z",
+      last_used_at: null,
+    });
+    const env: Env = { DB: db, DIGITAL_READ_API_TOKEN: "tok-test" };
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: "gumroad:1",
+              platform: "gumroad",
+              region: "global",
+              title: 'Notion, "Pro" Kit',
+              priceUsd: 49,
+              estRevenueUsd: 99999,
+              commercialScore: 92,
+            },
+          ],
+        }),
+      )) as typeof fetch;
+    try {
+      const restRes = await worker.fetch(
+        new Request("https://marketscope.windseed.app/api/v1/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.99" },
+          body: JSON.stringify({ tool: "search_digital_products", arguments: { query: "notion" } }),
+        }),
+        env,
+      );
+      expect(restRes.status).toBe(200);
+      const restJson = (await restRes.json()) as { ok: boolean; results: Array<{ estRevenueUsd: unknown }> };
+      expect(restJson.ok).toBe(true);
+      expect(restJson.results[0].estRevenueUsd).toBe("[Pro]");
+
+      const guestCsv = await worker.fetch(
+        new Request("https://marketscope.windseed.app/api/export.csv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tool: "search_digital_products", arguments: { query: "notion" } }),
+        }),
+        env,
+      );
+      expect(guestCsv.status).toBe(402);
+      expect([...db._funnel.entries()].some(([k, v]) => k.endsWith("|csv_export_upsell") && v === 1)).toBe(true);
+
+      const proCsv = await worker.fetch(
+        new Request("https://marketscope.windseed.app/api/export.csv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${plainKey}` },
+          body: JSON.stringify({ tool: "search_digital_products", arguments: { query: "notion" } }),
+        }),
+        env,
+      );
+      expect(proCsv.status).toBe(200);
+      expect(proCsv.headers.get("content-type")).toContain("text/csv");
+      const csvText = await proCsv.text();
+      expect(csvText).toContain('"Notion, ""Pro"" Kit"');
+      expect(csvText).toContain("99999");
+      expect([...db._funnel.entries()].some(([k, v]) => k.endsWith("|csv_export_pro") && v === 1)).toBe(true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+
+    const html = await (await worker.fetch(new Request("https://marketscope.windseed.app/"), {})).text();
+    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+    expect(scriptMatch).toBeTruthy();
+    expect(() => new Function(scriptMatch![1])).not.toThrow();
   });
 });

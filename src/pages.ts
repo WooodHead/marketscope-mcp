@@ -654,6 +654,7 @@ ${body}
       <a href="/account">API Key</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
+      <a href="/openapi.json" target="_blank" rel="noopener">OpenAPI</a>
       <a href="https://github.com/WooodHead/marketscope-mcp" target="_blank" rel="noopener">GitHub</a>
       <a href="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel" target="_blank" rel="noopener">Glama Connector</a>
       <a href="https://apify.com/windseed" target="_blank" rel="noopener">Apify Bulk Actors</a>
@@ -696,6 +697,7 @@ export function renderLandingHtml(): string {
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cursor">Cursor</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="desktop">Claude Desktop</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="vscode">VS Code</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rest">REST / curl</button>
     </div>
     <div class="snippet-body">
       <pre class="snippet-pre" id="config-snippet"></pre>
@@ -743,8 +745,12 @@ export function renderLandingHtml(): string {
         <label for="pg-query" id="pg-query-label">Search keyword</label>
         <input id="pg-query" class="input" type="text" value="notion" placeholder="e.g. notion, seo, ahrefs.com" />
       </div>
-      <button type="submit" class="btn btn-primary" id="pg-run">Run Live Query</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" id="pg-run">Run Live Query</button>
+        <button type="button" class="btn btn-secondary" id="pg-export">Export 50-Row CSV · $19</button>
+      </div>
     </form>
+    <div id="pg-export-status" class="status-msg" role="status" aria-live="polite" style="margin-bottom:12px;"></div>
     <div class="pg-output-meta">
       <span id="pg-status">Sample output · Click "Run Live Query" for fresh live data</span>
       <span id="pg-latency"></span>
@@ -915,7 +921,13 @@ export function renderLandingHtml(): string {
       servers: {
         marketscope: { type: "http", url: ENDPOINT }
       }
-    }, null, 2)
+    }, null, 2),
+    "rest": [
+      "curl -s -X POST https://marketscope.windseed.app/api/v1/query \\\\",
+      "  -H 'Content-Type: application/json' \\\\",
+      "  -d '{\\"tool\\":\\"search_saas_pricing\\",\\"arguments\\":{\\"query\\":\\"crm\\",\\"limit\\":3}}'",
+      "# OpenAPI 3.1: https://marketscope.windseed.app/openapi.json"
+    ].join("\\n")
   };
 
   var snippetEl = document.getElementById("config-snippet");
@@ -1015,6 +1027,69 @@ export function renderLandingHtml(): string {
     e.preventDefault();
     runQuery();
   });
+
+  var exportBtn = document.getElementById("pg-export");
+  var exportMsg = document.getElementById("pg-export-status");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", async function() {
+      var tool = toolSel.value;
+      var q = queryInput.value.trim();
+      var args = tool === "get_saas_competitors"
+        ? { domain: q || "ahrefs.com" }
+        : tool === "get_trending_digital_products"
+          ? { mode: q ? "niches" : "movers", query: q || undefined }
+          : { query: q || "notion" };
+      exportBtn.disabled = true;
+      var orig = exportBtn.textContent;
+      exportBtn.textContent = "Preparing CSV...";
+      exportMsg.className = "status-msg";
+      try {
+        var res = await fetch("/api/export.csv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ tool: tool, arguments: args })
+        });
+        if (res.status === 402) {
+          exportMsg.textContent = "Full 50-row CSV with revenue estimates, pricing evidence & tech stack unlocks with the $19 Credit Pack. Opening checkout...";
+          exportMsg.className = "status-msg show ok";
+          var cr = await fetch("/api/account/guest-checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ productId: "marketscope-mcp", planSlug: "pack", source: "playground_csv" })
+          });
+          var cd = await cr.json();
+          if (cd && cd.checkoutUrl) {
+            window.location.href = cd.checkoutUrl;
+            return;
+          }
+          exportMsg.textContent = "Full 50-row CSV requires the $19 Credit Pack or $19/mo Pro plan. See pricing below.";
+          exportMsg.className = "status-msg show err";
+          return;
+        }
+        if (!res.ok) {
+          exportMsg.textContent = "Export failed right now. Please try again shortly.";
+          exportMsg.className = "status-msg show err";
+          return;
+        }
+        var blob = await res.blob();
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "marketscope-" + tool + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        exportMsg.textContent = "Downloaded 50-row CSV for " + tool + ".";
+        exportMsg.className = "status-msg show ok";
+      } catch (err) {
+        exportMsg.textContent = "Network error while exporting CSV.";
+        exportMsg.className = "status-msg show err";
+      } finally {
+        exportBtn.disabled = false;
+        exportBtn.textContent = orig;
+      }
+    });
+  }
 
   document.querySelectorAll(".preset-pill").forEach(function(pill) {
     pill.addEventListener("click", function() {

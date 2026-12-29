@@ -263,7 +263,10 @@ export type FunnelEventName =
   | "mcp_call_pro"
   | "mcp_quota_blocked"
   | "checkout_click_pack"
-  | "checkout_click_pro";
+  | "checkout_click_pro"
+  | "api_v1_call"
+  | "csv_export_pro"
+  | "csv_export_upsell";
 
 const BOT_UA_RE = /bot|crawler|spider|headless|curl|wget|python|go-http-client|uptime|monitor|slack|discord|twitter|facebook|linkedin|telegram|whatsapp|preview|axios|okhttp|node-fetch|undici|glama|github|datadog|pingdom|censys|shodan|zgrab|petal|bytespider|ahrefs|semrush|gptbot|claudebot/i;
 
@@ -304,4 +307,70 @@ export async function listAccountKeys(env: AuthEnv, accountId: string): Promise<
     .bind(accountId)
     .all<Omit<ApiKeyRow, "account_id" | "email">>();
   return res.results ?? [];
+}
+
+/** 校验付费导出权限（优先验证 Bearer API Key，其次验证已登录且持有有效付费权益的会话） */
+export async function authorizeProExport(
+  request: Request,
+  env: AuthEnv,
+): Promise<{ ok: true; tier: TierKind } | { ok: false; status: number; error: string; pricingUrl: string }> {
+  const pricingUrl = "https://marketscope.windseed.app/#pricing";
+  const rawKey = extractApiKey(request);
+  if (rawKey) {
+    const res = await authorizeAndConsumeCall(request, env);
+    if (res.allowed && res.tier !== "free") {
+      return { ok: true, tier: res.tier };
+    }
+    return {
+      ok: false,
+      status: 402,
+      error: res.reason || "Active Credit Pack or Pro Monthly key required for CSV export.",
+      pricingUrl,
+    };
+  }
+
+  const account = await fetchSignedInAccount(env, request);
+  if (!account || !account.active) {
+    return {
+      ok: false,
+      status: 402,
+      error: "Full 50-row CSV export requires a Credit Pack ($19) or Pro Monthly ($19/mo).",
+      pricingUrl,
+    };
+  }
+
+  const tier: TierKind = account.planSlug === "pro" ? "pro" : "pack";
+  const subjectKey = `acct:${account.id}`;
+  const day = todayUtc();
+  const now = new Date().toISOString();
+
+  if (env.DB) {
+    if (tier === "pack") {
+      const total = await env.DB.prepare(`SELECT COALESCE(SUM(call_count), 0) AS used FROM usage_daily WHERE subject_key = ?`)
+        .bind(subjectKey)
+        .first<{ used: number }>();
+      if (Number(total?.used ?? 0) >= PACK_QUOTA_CALLS) {
+        return { ok: false, status: 402, error: `Credit pack exhausted (${PACK_QUOTA_CALLS} calls).`, pricingUrl };
+      }
+    } else {
+      const monthly = await env.DB.prepare(
+        `SELECT COALESCE(SUM(call_count), 0) AS used FROM usage_daily WHERE subject_key = ? AND day_utc >= ?`,
+      )
+        .bind(subjectKey, monthStartUtc())
+        .first<{ used: number }>();
+      if (Number(monthly?.used ?? 0) >= PRO_MONTHLY_LIMIT) {
+        return { ok: false, status: 402, error: `Monthly Pro quota reached (${PRO_MONTHLY_LIMIT} calls).`, pricingUrl };
+      }
+    }
+    await env.DB.prepare(
+      `INSERT INTO usage_daily (subject_key, day_utc, tier, call_count, updated_at)
+       VALUES (?, ?, ?, 1, ?)
+       ON CONFLICT(subject_key, day_utc)
+       DO UPDATE SET call_count = call_count + 1, updated_at = excluded.updated_at`,
+    )
+      .bind(subjectKey, day, tier, now)
+      .run();
+  }
+
+  return { ok: true, tier };
 }

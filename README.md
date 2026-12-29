@@ -57,6 +57,19 @@ claude mcp add --transport http marketscope https://marketscope.windseed.app/mcp
 }
 ```
 
+## REST API & OpenAPI 3.1 (ChatGPT Actions / n8n / Python)
+
+No MCP client? Query directly over HTTP:
+
+```bash
+curl -s -X POST https://marketscope.windseed.app/api/v1/query \
+  -H "Content-Type: application/json" \
+  -d '{"tool":"search_saas_pricing","arguments":{"query":"crm","limit":3}}'
+```
+
+- OpenAPI 3.1 spec: `https://marketscope.windseed.app/openapi.json`
+- Pro 50-row CSV export: `POST https://marketscope.windseed.app/api/export.csv` (Bearer Pro API key or active signed-in plan)
+
 ## Available Tools
 
 | Tool | Description |

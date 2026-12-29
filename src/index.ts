@@ -3,6 +3,7 @@
 
 import {
   authorizeAndConsumeCall,
+  authorizeProExport,
   fetchSignedInAccount,
   generateApiKey,
   listAccountKeys,
@@ -39,7 +40,7 @@ type JsonRpcRequest = {
 const SUPPORTED_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "marketscope-mcp",
-  version: "1.0.2",
+  version: "1.1.0",
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -200,7 +201,7 @@ function logAeEvent(env: Env, featureId: string, entryPoint: string, status: "su
         crypto.randomUUID(),
         "MarketScope MCP",
         "mcp_server",
-        "1.0.2",
+        "1.1.0",
         featureId,
         featureId,
         status,
@@ -216,6 +217,123 @@ function logAeEvent(env: Env, featureId: string, entryPoint: string, status: "su
   } catch {
     // 忽略统计异常，绝不影响主响应
   }
+}
+
+function csvCell(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  const raw = typeof val === "object" ? JSON.stringify(val) : String(val);
+  if (/[",\r\n]/.test(raw)) {
+    return `"${raw.replaceAll('"', '""')}"`;
+  }
+  return raw;
+}
+
+export function toCsv(rows: Record<string, unknown>[]): string {
+  if (rows.length === 0) return "";
+  const headers: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    for (const k of Object.keys(row)) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        headers.push(k);
+      }
+    }
+  }
+  const lines = [headers.map(csvCell).join(",")];
+  for (const row of rows) {
+    lines.push(headers.map((h) => csvCell(row[h])).join(","));
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+function buildOpenApiSpec() {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "MarketScope Intelligence API",
+      version: "1.1.0",
+      description:
+        "Live market intelligence across 259k digital products (Gumroad, AppSumo, Shopify, etc.), 31.6k commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310k Chrome Web Store extensions.",
+    },
+    servers: [{ url: "https://marketscope.windseed.app" }],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          description: "Optional Pro API key (ms_live_...). Free tier works without auth (10 calls/day, max 5 rows).",
+        },
+      },
+    },
+    paths: {
+      "/api/v1/query": {
+        post: {
+          operationId: "queryMarketScope",
+          summary: "Query any of the 6 MarketScope intelligence tools",
+          security: [{}, { bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["tool"],
+                  properties: {
+                    tool: {
+                      type: "string",
+                      enum: TOOL_DEFINITIONS.map((t) => t.name),
+                    },
+                    arguments: {
+                      type: "object",
+                      additionalProperties: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Structured query response" },
+            "400": { description: "Invalid tool or request payload" },
+            "429": { description: "Quota reached" },
+          },
+        },
+      },
+      "/api/export.csv": {
+        post: {
+          operationId: "exportMarketScopeCsv",
+          summary: "Export up to 50 full-detail rows as RFC-4180 CSV (Pro key or active account required)",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["tool"],
+                  properties: {
+                    tool: {
+                      type: "string",
+                      enum: TOOL_DEFINITIONS.map((t) => t.name),
+                    },
+                    arguments: {
+                      type: "object",
+                      additionalProperties: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "text/csv download" },
+            "402": { description: "Pro API key or Credit Pack required" },
+          },
+        },
+      },
+    },
+  };
 }
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -386,6 +504,127 @@ export default {
         server: SERVER_INFO.name,
         version: SERVER_INFO.version,
         tools: TOOL_DEFINITIONS.length,
+      });
+    }
+
+    if (url.pathname === "/openapi.json") {
+      return jsonResponse(buildOpenApiSpec(), 200, { "Cache-Control": "public, max-age=300" });
+    }
+
+    if (url.pathname === "/api/v1/query") {
+      let tool = "";
+      let args: Record<string, unknown> = {};
+      if (request.method === "GET") {
+        tool = (url.searchParams.get("tool") || "").trim();
+        const q = url.searchParams.get("query");
+        const domain = url.searchParams.get("domain");
+        const store = url.searchParams.get("store");
+        const limitRaw = url.searchParams.get("limit");
+        if (q) args.query = q;
+        if (domain) args.domain = domain;
+        if (store) args.store = store;
+        if (limitRaw && Number.isFinite(Number(limitRaw))) args.limit = Number(limitRaw);
+      } else if (request.method === "POST") {
+        let body: { tool?: string; arguments?: Record<string, unknown> };
+        try {
+          body = (await request.json()) as { tool?: string; arguments?: Record<string, unknown> };
+        } catch {
+          return jsonResponse({ ok: false, error: "Invalid JSON payload" }, 400);
+        }
+        tool = typeof body.tool === "string" ? body.tool : "";
+        args = body.arguments && typeof body.arguments === "object" ? body.arguments : {};
+      } else {
+        return jsonResponse({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET, POST, OPTIONS" });
+      }
+      if (!TOOL_DEFINITIONS.some((t) => t.name === tool)) {
+        return jsonResponse({ ok: false, error: `Unknown tool: ${tool}` }, 400);
+      }
+      const quota = await authorizeAndConsumeCall(request, env);
+      if (!quota.allowed) {
+        await recordFunnelEvent(env, "mcp_quota_blocked");
+        return jsonResponse(
+          {
+            ok: false,
+            limitReached: true,
+            tier: quota.tier,
+            error: quota.reason,
+            pricingUrl: "https://marketscope.windseed.app/#pricing",
+          },
+          429,
+        );
+      }
+      const out = await dispatchToolCall(tool, args, env, quota.tier);
+      await recordFunnelEvent(env, "api_v1_call");
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(out?.text || "{}") as Record<string, unknown>;
+      } catch {
+        parsed = { raw: out?.text || "" };
+      }
+      return jsonResponse({ ok: !out?.isError, tool, remaining: quota.remaining, ...parsed }, out?.isError ? 502 : 200);
+    }
+
+    if (url.pathname === "/api/export.csv") {
+      if (request.method !== "POST") {
+        return jsonResponse({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST, OPTIONS" });
+      }
+      let body: { tool?: string; arguments?: Record<string, unknown> };
+      try {
+        body = (await request.json()) as { tool?: string; arguments?: Record<string, unknown> };
+      } catch {
+        return jsonResponse({ ok: false, error: "Invalid JSON payload" }, 400);
+      }
+      const tool = typeof body.tool === "string" ? body.tool : "";
+      if (!TOOL_DEFINITIONS.some((t) => t.name === tool)) {
+        return jsonResponse({ ok: false, error: `Unknown tool: ${tool}` }, 400);
+      }
+      const auth = await authorizeProExport(request, env);
+      if (!auth.ok) {
+        await recordFunnelEvent(env, "csv_export_upsell");
+        return jsonResponse(
+          {
+            ok: false,
+            locked: true,
+            message: auth.error,
+            checkoutPlan: "pack",
+            pricingUrl: auth.pricingUrl,
+          },
+          auth.status,
+        );
+      }
+      const args = body.arguments && typeof body.arguments === "object" ? { ...body.arguments, limit: 50 } : { limit: 50 };
+      const out = await dispatchToolCall(tool, args, env, auth.tier);
+      if (!out || out.isError) {
+        return jsonResponse({ ok: false, error: out?.text || "Upstream export failed" }, 502);
+      }
+      let rows: Record<string, unknown>[] = [];
+      try {
+        const parsed = JSON.parse(out.text) as { results?: unknown };
+        if (Array.isArray(parsed.results)) {
+          rows = parsed.results as Record<string, unknown>[];
+        } else if (parsed.results && typeof parsed.results === "object") {
+          const obj = parsed.results as { product?: Record<string, unknown>; similar?: Record<string, unknown>[] };
+          if (obj.product) {
+            rows = [{ role: "target", ...obj.product }];
+            if (Array.isArray(obj.similar)) {
+              for (const s of obj.similar) rows.push({ role: "competitor", ...s });
+            }
+          } else {
+            rows = [parsed.results as Record<string, unknown>];
+          }
+        }
+      } catch {
+        return jsonResponse({ ok: false, error: "Failed to serialize export rows" }, 500);
+      }
+      await recordFunnelEvent(env, "csv_export_pro");
+      const csv = toCsv(rows);
+      return new Response(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="marketscope-${tool}.csv"`,
+          ...CORS_HEADERS,
+        },
       });
     }
 
