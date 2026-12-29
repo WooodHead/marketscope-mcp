@@ -39,7 +39,7 @@ type JsonRpcRequest = {
 const SUPPORTED_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "marketscope-mcp",
-  version: "1.0.1",
+  version: "1.0.2",
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -200,7 +200,7 @@ function logAeEvent(env: Env, featureId: string, entryPoint: string, status: "su
         crypto.randomUUID(),
         "MarketScope MCP",
         "mcp_server",
-        "1.0.1",
+        "1.0.2",
         featureId,
         featureId,
         status,

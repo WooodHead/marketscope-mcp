@@ -265,7 +265,7 @@ export type FunnelEventName =
   | "checkout_click_pack"
   | "checkout_click_pro";
 
-const BOT_UA_RE = /bot|crawler|spider|headless|curl|wget|python|go-http-client|uptime|monitor/i;
+const BOT_UA_RE = /bot|crawler|spider|headless|curl|wget|python|go-http-client|uptime|monitor|slack|discord|twitter|facebook|linkedin|telegram|whatsapp|preview|axios|okhttp|node-fetch|undici|glama|github|datadog|pingdom|censys|shodan|zgrab|petal|bytespider|ahrefs|semrush|gptbot|claudebot/i;
 
 export function isBotUserAgent(ua: string | null): boolean {
   return Boolean(ua && BOT_UA_RE.test(ua));

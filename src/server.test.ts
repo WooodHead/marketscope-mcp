@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordFunnelEvent } from "./auth";
+import { isBotUserAgent, recordFunnelEvent } from "./auth";
 import worker, { handleMcpRpc, TOOL_DEFINITIONS, type Env } from "./index";
 
 function makeMockD1() {
@@ -165,6 +165,12 @@ describe("MarketScope MCP protocol & tools", () => {
     );
     expect(checkoutRes.status).toBe(200);
     expect([...db._funnel.entries()].some(([k, v]) => k.endsWith("|checkout_click_pro") && v === 1)).toBe(true);
+
+    expect(isBotUserAgent("Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)")).toBe(true);
+    expect(isBotUserAgent("facebookexternalhit/1.1")).toBe(true);
+    expect(isBotUserAgent("GlamaBot/1.0")).toBe(true);
+    expect(isBotUserAgent("curl/8.0.1")).toBe(true);
+    expect(isBotUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0")).toBe(false);
   });
 
   it("forces searchMode=contains for Google Play queries", async () => {

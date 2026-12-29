@@ -704,7 +704,7 @@ export function renderLandingHtml(): string {
         <button type="button" class="btn btn-secondary btn-sm" id="copy-snippet">Copy config</button>
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-        <span style="font-size:12px;color:var(--ink-subtle);">Indexed on Official MCP Registry &amp; Glama</span>
+        <span style="font-size:12px;color:var(--ink-subtle);">Official MCP Registry · Glama Grade A (6 tools)</span>
         <a href="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;">
           <img src="https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel/badges/score.svg" alt="MarketScope MCP connector score on Glama" height="22" style="display:block;" />
         </a>
@@ -746,10 +746,31 @@ export function renderLandingHtml(): string {
       <button type="submit" class="btn btn-primary" id="pg-run">Run Live Query</button>
     </form>
     <div class="pg-output-meta">
-      <span id="pg-status">Ready · Free tier preview (max 5 rows)</span>
+      <span id="pg-status">Sample output · Click "Run Live Query" for fresh live data</span>
       <span id="pg-latency"></span>
     </div>
-    <pre class="pg-output" id="pg-output">Click "Run Live Query" to fetch real JSON from https://marketscope.windseed.app/mcp.</pre>
+    <pre class="pg-output" id="pg-output">{
+  "tier": "free",
+  "count": 1,
+  "results": [
+    {
+      "id": "gumroad:vjC4Ge8L35KlrgNJF5QSMw==",
+      "platform": "gumroad",
+      "title": "Notion Money Academy",
+      "url": "https://pascio.gumroad.com/l/nma",
+      "creatorName": "Pascio",
+      "productFormat": "template",
+      "priceUsd": 150,
+      "isPaid": true,
+      "ratingAvg": 5,
+      "ratingCount": 84,
+      "salesCount": 1152,
+      "estRevenueUsd": "[Pro]",
+      "commercialScore": "[Pro]"
+    }
+  ],
+  "upgradeNote": "Free tier returns up to 5 rows with core fields only (10 calls/day). Unlock 50 rows/call, revenue estimates, pricing evidence, tech stack, and 1-star review mining at https://marketscope.windseed.app/#pricing"
+}</pre>
   </div>
 </section>
 
