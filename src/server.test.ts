@@ -233,11 +233,11 @@ describe("MarketScope MCP protocol & tools", () => {
     expect(JSON.parse(((await t4.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text).results[0].name).toBe("Shotter");
   });
 
-  it("enforces 10/day Free limit and returns upgrade message on call #11", async () => {
+  it("enforces 2/day Free limit and returns upgrade message on call #3", async () => {
     const db = makeMockD1();
     const mockFetch: typeof fetch = async () => new Response(JSON.stringify({ data: [] }));
     const env: Env = { DB: db, DIGITAL_READ_API_TOKEN: "d" };
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 2; i++) {
       const r = await handleMcpRpc(
         { jsonrpc: "2.0", id: i, method: "tools/call", params: { name: "search_digital_products", arguments: { query: "ai" } } },
         makeReq("192.0.2.55"),
@@ -247,14 +247,14 @@ describe("MarketScope MCP protocol & tools", () => {
       const j = (await r.json()) as { result: { content: Array<{ text: string }> } };
       expect(JSON.parse(j.result.content[0].text).limitReached).toBeUndefined();
     }
-    const r11 = await handleMcpRpc(
-      { jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "search_digital_products", arguments: { query: "ai" } } },
+    const r3 = await handleMcpRpc(
+      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_digital_products", arguments: { query: "ai" } } },
       makeReq("192.0.2.55"),
       env,
       mockFetch,
     );
-    const j11 = (await r11.json()) as { result: { content: Array<{ text: string }> } };
-    expect(JSON.parse(j11.result.content[0].text).limitReached).toBe(true);
+    const j3 = (await r3.json()) as { result: { content: Array<{ text: string }> } };
+    expect(JSON.parse(j3.result.content[0].text).limitReached).toBe(true);
   });
 
   it("rejects unknown tools and invalid JSON-RPC version", async () => {

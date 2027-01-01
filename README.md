@@ -24,7 +24,7 @@ View this server on [Glama](https://glama.ai/mcp/servers/WooodHead/marketscope-m
 
 ## Quick Connect
 
-Endpoint: `https://marketscope.windseed.app/mcp` (no API key needed for Free tier: 10 calls/day, max 5 rows/call).
+Endpoint: `https://marketscope.windseed.app/mcp` (no API key needed for Free tier: 2 calls/day, max 5 rows/call).
 
 ### Claude Code
 ```bash
@@ -92,7 +92,7 @@ curl -s -X POST https://marketscope.windseed.app/api/v1/query \
 
 ## Pricing
 
-- **Free ($0):** 10 calls/day, up to 5 rows/call, core fields, zero signup
+- **Free ($0):** 2 calls/day, up to 5 rows/call, core fields, zero signup
 - **Credit Pack ($19 one-time):** 500 Pro calls, up to 50 rows/call, full fields & review mining
 - **Pro Monthly ($19/month):** 2,000 Pro calls/month, up to 50 rows/call, cancel anytime
 

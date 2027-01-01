@@ -25,7 +25,7 @@ const BLOCKED_SET = new Set(BLOCKED_PLATFORMS);
 const UPGRADE_URL = "https://marketscope.windseed.app/#pricing";
 const APIFY_URL = "https://apify.com/windseed";
 
-const FREE_UPGRADE_NOTE = `Free tier returns up to 5 rows with core fields only (10 calls/day). Unlock 50 rows/call, revenue estimates, pricing evidence, tech stack, and review pain-point extraction with a Pro API key ($19 for 500 calls or $19/mo for 2,000 calls): ${UPGRADE_URL}. Need 10,000+ row bulk exports? Use our Apify Store actors: ${APIFY_URL}`;
+const FREE_UPGRADE_NOTE = `Free tier returns up to 5 rows with core fields only (2 calls/day). Unlock 50 rows/call, revenue estimates, pricing evidence, tech stack, and review pain-point extraction with a Pro API key ($19 for 500 calls or $19/mo for 2,000 calls): ${UPGRADE_URL}. Need 10,000+ row bulk exports? Use our Apify Store actors: ${APIFY_URL}`;
 
 function clampLimit(raw: unknown, isPro: boolean): number {
   const maxAllowed = isPro ? 50 : 5;

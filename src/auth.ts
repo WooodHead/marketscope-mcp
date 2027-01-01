@@ -4,7 +4,7 @@
 import type { TierKind } from "./clients";
 
 export const PRODUCT_ID = "marketscope-mcp";
-export const FREE_DAILY_LIMIT = 10;
+export const FREE_DAILY_LIMIT = 2;
 export const PACK_QUOTA_CALLS = 500;
 export const PRO_MONTHLY_LIMIT = 2000;
 

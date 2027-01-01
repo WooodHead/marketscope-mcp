@@ -262,7 +262,7 @@ function buildOpenApiSpec() {
         bearerAuth: {
           type: "http",
           scheme: "bearer",
-          description: "Optional Pro API key (ms_live_...). Free tier works without auth (10 calls/day, max 5 rows).",
+          description: "Optional Pro API key (ms_live_...). Free tier works without auth (2 calls/day, max 5 rows).",
         },
       },
     },

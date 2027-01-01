@@ -703,7 +703,7 @@ export function renderLandingHtml(): string {
     <div class="snippet-body">
       <pre class="snippet-pre" id="config-snippet"></pre>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <span style="font-size:12.5px;color:var(--ink-subtle);">No key needed for Free tier (10 calls/day).</span>
+        <span style="font-size:12.5px;color:var(--ink-subtle);">No key needed for Free tier (2 calls/day).</span>
         <button type="button" class="btn btn-secondary btn-sm" id="copy-snippet">Copy config</button>
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
@@ -776,7 +776,7 @@ export function renderLandingHtml(): string {
       "commercialScore": "[Pro]"
     }
   ],
-  "upgradeNote": "Free tier returns up to 5 rows with core fields only (10 calls/day). Unlock 50 rows/call, revenue estimates, pricing evidence, tech stack, and 1-star review mining at https://marketscope.windseed.app/#pricing"
+  "upgradeNote": "Free tier returns up to 5 rows with core fields only (2 calls/day). Unlock 50 rows/call, revenue estimates, pricing evidence, tech stack, and 1-star review mining at https://marketscope.windseed.app/#pricing"
 }</pre>
   </div>
 </section>
