@@ -849,7 +849,7 @@ export function renderLandingHtml(): string {
       <div class="price">$0</div>
       <p class="plan-desc">Test inside Claude or Cursor without creating an account.</p>
       <ul>
-        <li>10 tool calls per day</li>
+        <li>2 tool calls per day</li>
         <li>Up to 5 rows per call</li>
         <li>Core listing &amp; pricing fields</li>
         <li>No API key required</li>
@@ -887,6 +887,7 @@ export function renderLandingHtml(): string {
     </div>
   </div>
   <div id="checkout-status" class="status-msg" role="status" aria-live="polite"></div>
+  <p style="margin:12px 0 0;font-size:13px;color:var(--ink-subtle);">Instant API key after checkout · 14-day refund guarantee.</p>
 </section>
 
 <section class="section" style="padding-top:16px;">
@@ -1334,7 +1335,7 @@ export function renderTermsHtml(): string {
       <p>You may use MarketScope MCP outputs for market research, competitor benchmarking, internal analysis, and AI-agent workflows. Automated reselling of raw API responses without written permission is prohibited.</p>
       <h2>Plans &amp; quotas</h2>
       <ul>
-        <li>Free tier: 10 tool calls per day, up to 5 rows per call, core fields only.</li>
+        <li>Free tier: 2 tool calls per day, up to 5 rows per call, core fields only.</li>
         <li>Credit Pack ($19 one-time): 500 Pro tool calls with full fields and up to 50 rows per call.</li>
         <li>Pro Monthly ($19/month): 2,000 Pro tool calls per calendar month. Cancel anytime before the next billing cycle.</li>
       </ul>
