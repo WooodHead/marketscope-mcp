@@ -2,7 +2,7 @@
 
 Remote Streamable HTTP MCP server giving AI agents live access to 5 proprietary commercial intelligence databases:
 
-- **259,000+ digital products** across 33 marketplaces (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, Skool, and more)
+- **475,000+ digital products** across 52 marketplaces (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, Skool, and more)
 - **31,600+ commercial SaaS websites** with verified pricing pages, payment stack, marketing signals, and traffic ranks
 - **5.3M Apple App Store apps** with IAP flags and user reviews
 - **2.57M Google Play apps** with install bands, ratings, and IAP ranges
@@ -83,7 +83,7 @@ curl -s -X POST https://marketscope.windseed.app/api/v1/query \
 
 | Tool | Description |
 | --- | --- |
-| `search_digital_products` | Search digital products across 33 marketplaces (revenue & commercial scores on Pro) |
+| `search_digital_products` | Search digital products across 52 marketplaces (revenue & commercial scores on Pro) |
 | `get_trending_digital_products` | Daily rising movers and cross-store niche opportunity scores |
 | `search_saas_pricing` | Search commercial SaaS sites by pricing, free tier, payment provider, and traffic |
 | `get_saas_competitors` | Inspect a SaaS domain's pricing evidence and closest competitors |

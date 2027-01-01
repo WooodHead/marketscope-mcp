@@ -684,7 +684,7 @@ export function renderLandingHtml(): string {
       <a class="btn btn-secondary" href="#playground">Try Live Playground</a>
     </div>
     <div class="stat-strip">
-      <div class="stat-item"><strong>259,000+</strong><span>Digital products (33 stores)</span></div>
+      <div class="stat-item"><strong>475,000+</strong><span>Digital products (52 stores)</span></div>
       <div class="stat-item"><strong>31,600+</strong><span>Commercial SaaS pricing pages</span></div>
       <div class="stat-item"><strong>5.3M</strong><span>Apple App Store apps</span></div>
       <div class="stat-item"><strong>2.57M</strong><span>Google Play apps</span></div>
@@ -799,7 +799,7 @@ export function renderLandingHtml(): string {
       <tbody>
         <tr>
           <td><code>search_digital_products</code></td>
-          <td data-label="Dataset">259k products across Gumroad, AppSumo, Shopify, Framer &amp; 29 more stores</td>
+          <td data-label="Dataset">475k+ products across Gumroad, AppSumo, Shopify, Framer &amp; 48 more stores</td>
           <td data-label="Free">5 rows, price, sales, ratings</td>
           <td data-label="Pro">50 rows, est. revenue, commercial score, need tags</td>
         </tr>
@@ -1144,7 +1144,7 @@ export function renderLandingHtml(): string {
 
   return layout(
     "MarketScope MCP — App Store, SaaS Pricing & Digital Product Intelligence",
-    "Remote Streamable HTTP MCP server querying 259k digital products, 31.6k SaaS pricing pages, 5.3M iOS apps, 2.57M Android apps, and 310k Chrome extensions.",
+    "Remote Streamable HTTP MCP server querying 475k+ digital products (52 stores), 31.6k SaaS pricing pages, 5.3M iOS apps, 2.57M Android apps, and 310k Chrome extensions.",
     body,
     script,
   );

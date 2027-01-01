@@ -54,7 +54,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "search_digital_products",
     description:
-      "Search 259,000+ digital products across 33 international marketplaces (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, Skool, etc.). Free tier returns up to 5 rows; Pro API key unlocks 50 rows, revenue estimates, and commercial scores.",
+      "Search 475,000+ digital products across 52 international marketplaces (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, Skool, etc.). Free tier returns up to 5 rows; Pro API key unlocks 50 rows, revenue estimates, and commercial scores.",
     inputSchema: {
       type: "object",
       properties: {
@@ -83,7 +83,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "get_trending_digital_products",
     description:
-      "Fetch daily trending digital product movers or cross-platform niche opportunity scores across 33 marketplaces. Pro unlocks revenue velocity and opportunity scores.",
+      "Fetch daily trending digital product movers or cross-platform niche opportunity scores across 52 marketplaces. Pro unlocks revenue velocity and opportunity scores.",
     inputSchema: {
       type: "object",
       properties: {
@@ -254,7 +254,7 @@ function buildOpenApiSpec() {
       title: "MarketScope Intelligence API",
       version: "1.1.0",
       description:
-        "Live market intelligence across 259k digital products (Gumroad, AppSumo, Shopify, etc.), 31.6k commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310k Chrome Web Store extensions.",
+        "Live market intelligence across 475k+ digital products (52 stores: Gumroad, AppSumo, Shopify, etc.), 31.6k commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310k Chrome Web Store extensions.",
     },
     servers: [{ url: "https://marketscope.windseed.app" }],
     components: {
@@ -341,7 +341,7 @@ const INDEXNOW_KEY = "b7c4e91f2a6d48f09c3b8e1d5f72a401";
 function renderLlmsTxt(): string {
   return `# MarketScope MCP & Intelligence API
 
-> Live commercial market intelligence over Streamable HTTP MCP, REST API, OpenAPI 3.1, and Pro 50-row CSV export. Powered by 5 proprietary databases: 259,000+ digital products (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, n8n, etc.), 31,600+ commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310,000+ Chrome Web Store extensions.
+> Live commercial market intelligence over Streamable HTTP MCP, REST API, OpenAPI 3.1, and Pro 50-row CSV export. Powered by 5 proprietary databases: 475,000+ digital products across 52 stores (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, n8n, etc.), 31,600+ commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310,000+ Chrome Web Store extensions.
 
 - Homepage & live playground: https://marketscope.windseed.app
 - Remote Streamable HTTP MCP endpoint: https://marketscope.windseed.app/mcp
@@ -355,7 +355,7 @@ function renderLlmsTxt(): string {
 - Source & n8n templates: https://github.com/WooodHead/marketscope-mcp
 
 ## 6 Live Tools
-- search_digital_products: Search 259k+ digital products across 33+ international stores (Pro unlocks est. revenue, commercial score, need tags)
+- search_digital_products: Search 475k+ digital products across 52 international stores (Pro unlocks est. revenue, commercial score, need tags)
 - get_trending_digital_products: Daily trending movers and cross-store niche opportunity scores
 - search_saas_pricing: Search 31.6k+ commercial SaaS sites with verified pricing pages (Pro unlocks payment stack, ad pixels, traffic & backlinks)
 - get_saas_competitors: Look up a SaaS domain's pricing breakdown and closest competitors (Pro unlocks pricing evidence & 20 peers)
