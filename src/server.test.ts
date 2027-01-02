@@ -97,6 +97,15 @@ describe("MarketScope MCP protocol & tools", () => {
     const list = await handleMcpRpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, makeReq(), {});
     const listJson = (await list.json()) as { result: { tools: typeof TOOL_DEFINITIONS } };
     expect(listJson.result.tools).toHaveLength(6);
+    // 校验所有工具均包含标题与只读安全说明
+    for (const tool of listJson.result.tools) {
+      expect(tool.title.length).toBeGreaterThan(0);
+      expect(tool.annotations.title).toBe(tool.title);
+      expect(tool.annotations.readOnlyHint).toBe(true);
+      expect(tool.annotations.destructiveHint).toBe(false);
+      expect(tool.annotations.idempotentHint).toBe(true);
+      expect(tool.annotations.openWorldHint).toBe(true);
+    }
   });
 
   it("redacts Pro fields on Free tier and filters blocked CN platforms", async () => {

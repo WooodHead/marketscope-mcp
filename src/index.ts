@@ -40,7 +40,7 @@ type JsonRpcRequest = {
 const SUPPORTED_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "marketscope-mcp",
-  version: "1.1.1",
+  version: "1.1.2",
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -50,9 +50,11 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
 };
 
+// 所有 6 个工具均为只读查询，补充标题与只读安全说明以通过 Claude 连接器目录检查
 export const TOOL_DEFINITIONS = [
   {
     name: "search_digital_products",
+    title: "Search Digital Products",
     description:
       "Search 475,000+ digital products across 52 international marketplaces (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, Skool, etc.). Free tier returns up to 5 rows; Pro API key unlocks 50 rows, revenue estimates, and commercial scores.",
     inputSchema: {
@@ -79,9 +81,17 @@ export const TOOL_DEFINITIONS = [
       },
       additionalProperties: false,
     },
+    annotations: {
+      title: "Search Digital Products",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   {
     name: "get_trending_digital_products",
+    title: "Get Trending Digital Products & Niches",
     description:
       "Fetch daily trending digital product movers or cross-platform niche opportunity scores across 52 marketplaces. Pro unlocks revenue velocity and opportunity scores.",
     inputSchema: {
@@ -99,9 +109,17 @@ export const TOOL_DEFINITIONS = [
       },
       additionalProperties: false,
     },
+    annotations: {
+      title: "Get Trending Digital Products & Niches",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   {
     name: "search_saas_pricing",
+    title: "Search SaaS Pricing & Traffic",
     description:
       "Search 31,600+ commercial SaaS sites with verified pricing pages, billing periods, and traffic ranks. Pro unlocks payment providers, ad pixels, marketing strategies, backlinks, and monthly visits.",
     inputSchema: {
@@ -124,9 +142,17 @@ export const TOOL_DEFINITIONS = [
       },
       additionalProperties: false,
     },
+    annotations: {
+      title: "Search SaaS Pricing & Traffic",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   {
     name: "get_saas_competitors",
+    title: "Look Up SaaS Pricing & Competitors",
     description:
       "Look up a SaaS domain's pricing breakdown and closest competitors. Pro unlocks full pricing page evidence snippets, traffic history, payment/marketing stack, and up to 20 competitors.",
     inputSchema: {
@@ -137,9 +163,17 @@ export const TOOL_DEFINITIONS = [
       required: ["domain"],
       additionalProperties: false,
     },
+    annotations: {
+      title: "Look Up SaaS Pricing & Competitors",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   {
     name: "search_app_store_and_play",
+    title: "Search Apple App Store & Google Play",
     description:
       "Search 5.3M Apple App Store apps and 2.57M Google Play apps with ratings, IAP flags, and pricing. Pro unlocks up to 50 apps, IAP ranges, and Apple 1-star review pain-point extraction.",
     inputSchema: {
@@ -166,9 +200,17 @@ export const TOOL_DEFINITIONS = [
       },
       additionalProperties: false,
     },
+    annotations: {
+      title: "Search Apple App Store & Google Play",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   {
     name: "search_chrome_extensions",
+    title: "Search Chrome Web Store Extensions",
     description:
       "Search 310,000+ Chrome Web Store extensions with user counts, ratings, and paid status. Pro unlocks 7-day growth signals, opportunity signals, and 1-star user review mining.",
     inputSchema: {
@@ -188,6 +230,13 @@ export const TOOL_DEFINITIONS = [
         limit: { type: "number", description: "Max rows (Free up to 5, Pro up to 50)." },
       },
       additionalProperties: false,
+    },
+    annotations: {
+      title: "Search Chrome Web Store Extensions",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
     },
   },
 ] as const;
