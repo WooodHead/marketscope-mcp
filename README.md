@@ -93,12 +93,12 @@ curl -s -X POST https://marketscope.windseed.app/api/v1/query \
 ## Pricing
 
 - **Free ($0):** 2 calls/day, up to 5 rows/call, core fields, zero signup
-- **Credit Pack ($19 one-time):** 500 Pro calls, up to 50 rows/call, full fields & review mining
+- **Credit Pack ($19 one-time):** 500 Pro calls, up to 50 rows/call, full fields & review mining (no expiry)
 - **Pro Monthly ($19/month):** 2,000 Pro calls/month, up to 50 rows/call, cancel anytime
 
-Get a Pro API key: https://marketscope.windseed.app/account
+Start instant checkout (14-day refund guarantee): https://marketscope.windseed.app/#pricing
 
-Need 10,000+ row bulk exports? Use our Apify Store actors: https://apify.com/windseed
+Already purchased? Manage or rotate your API key: https://marketscope.windseed.app/account
 
 ## License
 
