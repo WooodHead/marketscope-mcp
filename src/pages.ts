@@ -616,14 +616,52 @@ td code {
 }
 `;
 
-function layout(title: string, description: string, body: string, script = ""): string {
+interface LayoutOptions {
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const SITE_ORIGIN = "https://marketscope.windseed.app";
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function layout(
+  title: string,
+  description: string,
+  body: string,
+  script = "",
+  options: LayoutOptions = {},
+): string {
+  // 统一补充规范链接、社交分享标签与可选结构化数据，便于搜索引擎与 AI 检索读取。
+  const canonicalUrl = `${SITE_ORIGIN}${options.canonicalPath ?? "/"}`;
+  const safeTitle = escapeHtmlAttr(title);
+  const safeDesc = escapeHtmlAttr(description);
+  const safeCanonical = escapeHtmlAttr(canonicalUrl);
+  const jsonLdTag = options.jsonLd
+    ? `\n<script type="application/ld+json">${JSON.stringify(options.jsonLd).replaceAll("<", "\\u003c")}</script>`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${title}</title>
-<meta name="description" content="${description}" />
+<title>${safeTitle}</title>
+<meta name="description" content="${safeDesc}" />
+<link rel="canonical" href="${safeCanonical}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="MarketScope MCP" />
+<meta property="og:title" content="${safeTitle}" />
+<meta property="og:description" content="${safeDesc}" />
+<meta property="og:url" content="${safeCanonical}" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="${safeTitle}" />
+<meta name="twitter:description" content="${safeDesc}" />${jsonLdTag}
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -1143,11 +1181,53 @@ export function renderLandingHtml(): string {
 })();
 `;
 
+  // 首页输出准确的免费额度与收费方案结构化数据，帮助 AI 搜索与搜索引擎正确引用。
+  const landingJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "MarketScope MCP",
+    url: `${SITE_ORIGIN}/`,
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Any (Remote Streamable HTTP MCP / REST API)",
+    description:
+      "Remote Streamable HTTP MCP server querying 475k+ digital products (52 stores), 31.6k SaaS pricing pages, 5.3M iOS apps, 2.57M Android apps, and 310k Chrome extensions.",
+    offers: [
+      {
+        "@type": "Offer",
+        name: "Free Tier",
+        price: "0",
+        priceCurrency: "USD",
+        description: "2 calls/day, up to 5 rows/call, core fields, no API key required.",
+      },
+      {
+        "@type": "Offer",
+        name: "Credit Pack",
+        price: "19",
+        priceCurrency: "USD",
+        description: "One-time pack of 500 Pro tool calls with up to 50 rows/call and full fields.",
+      },
+      {
+        "@type": "Offer",
+        name: "Pro Monthly",
+        price: "19",
+        priceCurrency: "USD",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: "19",
+          priceCurrency: "USD",
+          unitText: "MONTH",
+        },
+        description: "2,000 Pro tool calls per calendar month with up to 50 rows/call and CSV export.",
+      },
+    ],
+  };
+
   return layout(
     "MarketScope MCP — App Store, SaaS Pricing & Digital Product Intelligence",
     "Remote Streamable HTTP MCP server querying 475k+ digital products (52 stores), 31.6k SaaS pricing pages, 5.3M iOS apps, 2.57M Android apps, and 310k Chrome extensions.",
     body,
     script,
+    { canonicalPath: "/", jsonLd: landingJsonLd },
   );
 }
 
@@ -1298,6 +1378,7 @@ export function renderAccountHtml(): string {
     "Sign in to create and manage your MarketScope MCP Pro API key.",
     body,
     script,
+    { canonicalPath: "/account" },
   );
 }
 
@@ -1311,7 +1392,7 @@ export function renderPrivacyHtml(): string {
       <p>Last updated: December 29, 2026.</p>
       <h2>What we collect</h2>
       <ul>
-        <li>For Free-tier MCP requests, we compute a one-way SHA-256 hash of the connecting IP solely to enforce the 10-call daily quota. Raw IP addresses are not stored in our database.</li>
+        <li>For Free-tier MCP requests, we compute a one-way SHA-256 hash of the connecting IP solely to enforce the 2-call daily quota. Raw IP addresses are not stored in our database.</li>
         <li>For Pro accounts, we store your Google account identifier, email address, active plan status, and a SHA-256 hash of each API key.</li>
         <li>Tool query counts are logged in aggregate to prevent abuse and monitor reliability.</li>
       </ul>
@@ -1320,6 +1401,8 @@ export function renderPrivacyHtml(): string {
       <h2>Data sources</h2>
       <p>Query results come from publicly listed commercial product, pricing, app store, and extension metadata indexed by WindSeed data services.</p>
     </article>`,
+    "",
+    { canonicalPath: "/privacy" },
   );
 }
 
@@ -1342,5 +1425,7 @@ export function renderTermsHtml(): string {
       <h2>Availability</h2>
       <p>We aim for high availability across all 5 upstream datasets, though data freshness and estimates are provided as-is without financial or legal warranty.</p>
     </article>`,
+    "",
+    { canonicalPath: "/terms" },
   );
 }

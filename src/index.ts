@@ -339,20 +339,22 @@ function buildOpenApiSpec() {
 const INDEXNOW_KEY = "b7c4e91f2a6d48f09c3b8e1d5f72a401";
 
 function renderLlmsTxt(): string {
+  // 使用标准 Markdown 链接组织关键页面与接口，方便 AI 工具和校验脚本直接提取。
   return `# MarketScope MCP & Intelligence API
 
 > Live commercial market intelligence over Streamable HTTP MCP, REST API, OpenAPI 3.1, and Pro 50-row CSV export. Powered by 5 proprietary databases: 475,000+ digital products across 52 stores (Gumroad, AppSumo, Shopify, Framer, Webflow, JetBrains, n8n, etc.), 31,600+ commercial SaaS pricing pages, 5.3M Apple App Store apps, 2.57M Google Play apps, and 310,000+ Chrome Web Store extensions.
 
-- Homepage & live playground: https://marketscope.windseed.app
-- Remote Streamable HTTP MCP endpoint: https://marketscope.windseed.app/mcp
-- REST API endpoint: https://marketscope.windseed.app/api/v1/query
-- OpenAPI 3.1 specification: https://marketscope.windseed.app/openapi.json
-- CSV export (Pro/Pack, 50 rows): https://marketscope.windseed.app/api/export.csv
-- Pricing ($0 Free / $19 500-call Pack / $19/mo 2,000 calls): https://marketscope.windseed.app/#pricing
-- Account & API key management: https://marketscope.windseed.app/account
-- Glama connector (Grade A, 6 tools): https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel
+## Endpoints & Docs
+- [Homepage & Live Playground](https://marketscope.windseed.app/)
+- [Remote Streamable HTTP MCP Endpoint](https://marketscope.windseed.app/mcp)
+- [REST API Endpoint](https://marketscope.windseed.app/api/v1/query)
+- [OpenAPI 3.1 Specification](https://marketscope.windseed.app/openapi.json)
+- [CSV Export (Pro/Pack, 50 rows)](https://marketscope.windseed.app/api/export.csv)
+- [Pricing ($0 Free 2 calls/day · $19 500-call Pack · $19/mo 2,000 calls)](https://marketscope.windseed.app/#pricing)
+- [Account & API Key Management](https://marketscope.windseed.app/account)
+- [Glama Connector (Grade A, 6 tools)](https://glama.ai/mcp/connectors/io.github.WooodHead/market-intel)
 - Official MCP Registry: io.github.WooodHead/market-intel
-- Source & n8n templates: https://github.com/WooodHead/marketscope-mcp
+- [Source & n8n Templates](https://github.com/WooodHead/marketscope-mcp)
 
 ## 6 Live Tools
 - search_digital_products: Search 475k+ digital products across 52 international stores (Pro unlocks est. revenue, commercial score, need tags)
@@ -363,7 +365,7 @@ function renderLlmsTxt(): string {
 - search_chrome_extensions: Search 310k+ Chrome Web Store extensions (Pro unlocks 7-day growth signals & negative review mining)
 
 ## Bulk Data Exports (10,000+ rows)
-- Apify Store Actors: https://apify.com/windseed
+- [Apify Store Actors](https://apify.com/windseed)
 `;
 }
 

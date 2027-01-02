@@ -359,4 +359,26 @@ describe("MarketScope MCP protocol & tools", () => {
     expect(scriptMatch).toBeTruthy();
     expect(() => new Function(scriptMatch![1])).not.toThrow();
   });
+
+  it("emits canonical, OpenGraph, valid JSON-LD, accurate privacy quota, and Markdown links in llms.txt", async () => {
+    const landing = await (await worker.fetch(new Request("https://marketscope.windseed.app/"), {})).text();
+    expect(landing).toContain('<link rel="canonical" href="https://marketscope.windseed.app/" />');
+    expect(landing).toContain('property="og:title"');
+    expect(landing).toContain('property="og:description"');
+    expect(landing).toContain('name="twitter:card"');
+    const jsonLdMatch = landing.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(jsonLdMatch).toBeTruthy();
+    const jsonLd = JSON.parse(jsonLdMatch![1]) as { "@type": string; offers: Array<{ price: string }> };
+    expect(jsonLd["@type"]).toBe("SoftwareApplication");
+    expect(jsonLd.offers.length).toBe(3);
+
+    const privacy = await (await worker.fetch(new Request("https://marketscope.windseed.app/privacy"), {})).text();
+    expect(privacy).toContain('<link rel="canonical" href="https://marketscope.windseed.app/privacy" />');
+    expect(privacy).toContain("2-call daily quota");
+    expect(privacy).not.toContain("10-call daily quota");
+
+    const llms = await (await worker.fetch(new Request("https://marketscope.windseed.app/llms.txt"), {})).text();
+    expect(llms).toContain("[Homepage & Live Playground](https://marketscope.windseed.app/)");
+    expect(llms).toContain("[Apify Store Actors](https://apify.com/windseed)");
+  });
 });
