@@ -187,7 +187,7 @@ export async function authorizeAndConsumeCall(request: Request, env: AuthEnv): P
       tier: "free",
       subjectKey,
       remaining: 0,
-      reason: `Free daily limit reached (${FREE_DAILY_LIMIT} calls/day). Get a Pro API key ($19 for 500 calls or $19/mo for 2,000 calls) at https://marketscope.windseed.app/#pricing — or run bulk jobs on https://apify.com/windseed.`,
+      reason: `Free daily limit reached (${FREE_DAILY_LIMIT} calls/day). Unlock 50 rows/call, revenue estimates, tech stack & review mining with a Pro API key ($19 for 500 calls or $19/mo for 2,000 calls, 14-day refund guarantee) at https://marketscope.windseed.app/#pricing.`,
     };
   }
 
